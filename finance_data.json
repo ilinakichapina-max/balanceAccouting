@@ -1,0 +1,15 @@
+{
+  "users": {
+    "admin": {
+      "password": "123",
+      "wallet": {
+        "totalIncome": 100000.00,
+        "totalExpense": 60000.00,
+        "categories": {
+          "кредит": {"budget": 0.00, "income": 0.00, "expense": 60000.00},
+          "зарплата": {"budget": 0.00, "income": 100000.00, "expense": 0.00}
+        }
+      }
+    }
+  }
+}

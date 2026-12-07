@@ -5,14 +5,15 @@ import com.finance.models.User;
 import com.finance.models.Wallet;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class Main {
 
     private static final String DATA_FILE = "finance_data.json";
-    private static Map<String, User> users = new HashMap<>();
+    private static final Map<String, User> users = new HashMap<>();
     private static String currentUserLogin = null;
-    private static Scanner scanner = new Scanner(System.in);
+    private static final Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
         loadData();
@@ -71,12 +72,24 @@ public class Main {
             String choice = scanner.nextLine().trim();
 
             switch (choice) {
-                case "1": addOperation("доход"); break;
-                case "2": addOperation("расход"); break;
-                case "3": setBudget(); break;
-                case "4": displayInfo(); break;
-                case "5": calculateFiltered(); break;
-                case "6": exportToFile(); break;
+                case "1":
+                    addOperation("доход");
+                    break;
+                case "2":
+                    addOperation("расход");
+                    break;
+                case "3":
+                    setBudget();
+                    break;
+                case "4":
+                    displayInfo();
+                    break;
+                case "5":
+                    calculateFiltered();
+                    break;
+                case "6":
+                    exportToFile();
+                    break;
                 case "0":
                     saveData();
                     System.out.println("Данные сохранены. До свидания!");
@@ -201,7 +214,7 @@ public class Main {
 
     private static void exportToFile() {
         Wallet wallet = getWallet();
-        try (PrintWriter writer = new PrintWriter("report.txt", "UTF-8")) {
+        try (PrintWriter writer = new PrintWriter("report.txt", StandardCharsets.UTF_8)) {
             writer.println("ОТЧЕТ ПО ФИНАНСАМ");
             writer.printf("Общий доход: %.2f\n", wallet.totalIncome);
             writer.printf("Общий расход: %.2f\n", wallet.totalExpense);
@@ -218,23 +231,27 @@ public class Main {
     }
 
     private static void saveData() {
-        try (PrintWriter writer = new PrintWriter(DATA_FILE, "UTF-8")) {
+        try (PrintWriter writer = new PrintWriter(DATA_FILE, StandardCharsets.UTF_8)) {
             writer.println("{");
             writer.println("  \"users\": {");
             int uCount = 0;
             for (Map.Entry<String, User> uEntry : users.entrySet()) {
-                writer.println("    \"" + uEntry.getKey() + "\": {");
-                writer.println("      \"password\": \"" + uEntry.getValue().password + "\",");
+                String login = uEntry.getKey().replace("\"", "\\\"");
+                User u = uEntry.getValue();
+
+                writer.println("    \"" + login + "\": {");
+                writer.println("      \"password\": \"" + u.password.replace("\"", "\\\"") + "\",");
                 writer.println("      \"wallet\": {");
-                writer.printf("        \"totalIncome\": %.2f,\n", uEntry.getValue().wallet.totalIncome);
-                writer.printf("        \"totalExpense\": %.2f,\n", uEntry.getValue().wallet.totalExpense);
+                writer.printf("        \"totalIncome\": %.2f,\n", u.wallet.totalIncome);
+                writer.printf("        \"totalExpense\": %.2f,\n", u.wallet.totalExpense);
                 writer.println("        \"categories\": {");
 
                 int cCount = 0;
-                for (Map.Entry<String, Category> cEntry : uEntry.getValue().wallet.categories.entrySet()) {
+                for (Map.Entry<String, Category> cEntry : u.wallet.categories.entrySet()) {
+                    String catName = cEntry.getKey().replace("\"", "\\\"");
                     Category c = cEntry.getValue();
                     writer.printf("          \"%s\": {\"budget\": %.2f, \"income\": %.2f, \"expense\": %.2f}%s\n",
-                            cEntry.getKey(), c.budget, c.income, c.expense, (++cCount < uEntry.getValue().wallet.categories.size() ? "," : ""));
+                            catName, c.budget, c.income, c.expense, (++cCount < u.wallet.categories.size() ? "," : ""));
                 }
 
                 writer.println("        }");
@@ -254,7 +271,7 @@ public class Main {
 
         try {
             List<String> lines = new ArrayList<>();
-            try (BufferedReader br = new BufferedReader(new FileReader(file))) {
+            try (BufferedReader br = new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = br.readLine()) != null) lines.add(line.trim());
             }
@@ -274,9 +291,10 @@ public class Main {
                 } else if (line.contains("\"categories\":")) {
                     inCategories = true;
                 } else if (inCategories && line.startsWith("\"") && line.contains("budget")) {
-                    String[] parts = line.split("\"");
-                    String catName = parts[1];
-                    String values = parts[2].replace("{", "").replace("}", "").replace("\"", "");
+                    String catName = line.substring(1, line.indexOf("\": {"));
+                    String values = line.substring(line.indexOf("{"));
+
+                    values = values.replace("{", "").replace("}", "").replace("\"", "");
 
                     Category cat = new Category();
                     for (String v : values.split(",")) {
